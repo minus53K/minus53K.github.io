@@ -1,0 +1,120 @@
+*{box-sizing:border-box}
+body{margin:0;background:white;color:black;font:bold 16px Arial,"Microsoft YaHei",sans-serif;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:pan-y pinch-zoom;cursor:crosshair}
+button,a{display:flex;align-items:center;position:relative;isolation:isolate;justify-content:center;pointer-events:auto;white-space:nowrap;cursor:pointer;color:inherit;transition:transform .16s;outline-offset:4px}
+svg{width:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.3}
+button{border:0;background:none;font:inherit;font-size:15px;padding:0}
+#reset{position:absolute;right:5%;top:clamp(50px,8vh,80px);width:68px;height:60px;text-shadow:0 0 4px white}
+#reset svg:not(.shell){width:26px}
+button:hover,a:hover{transform:translateY(-3px)}
+button:active,a:active{transform:scale(.94)}
+.shell{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;pointer-events:none;fill:white;fill-opacity:.51;stroke:black;stroke-width:2.5}
+.shell path{vector-effect:non-scaling-stroke}
+button:hover .shell{fill-opacity:.8;stroke-width:3}
+a{text-decoration:none;gap:6px;font-size:17px;letter-spacing:-.6px}
+.list a:after{content:'';width:14px;height:14px;background:linear-gradient(-45deg,transparent 44%,black 45% 55%,transparent 56%) center/100% 100%;border-top:2.5px solid;border-right:2.5px solid;box-sizing:border-box;transform:scale(.8)}
+html{scroll-behavior:smooth;scrollbar-width:none}
+html::-webkit-scrollbar{display:none}
+main{position:relative;pointer-events:none}
+.hero,#about{position:relative;height:100vh;height:100svh}
+.down,.up{position:absolute;left:50%;translate:-50% 0}
+.down{bottom:clamp(34px,6.7vh,80px);width:clamp(52px,9vh,82px);min-height:48px}
+.down svg{width:100%;stroke-width:4.5;fill:white;filter:drop-shadow(0 2px black)}
+.down:hover{transform:translateY(4px)}
+.up{height:50px;font-size:14px;letter-spacing:1px;paint-order:stroke fill;-webkit-text-stroke:4px white}
+@media(prefers-reduced-motion:no-preference){
+ .down svg{animation:float-arrow 2.4s ease-in-out infinite}
+ @keyframes float-arrow{0%,65%,100%{translate:0 0}80%{translate:0 6px}}
+}
+#about{display:grid;place-items:center;min-height:480px}
+article{position:relative;isolation:isolate;pointer-events:auto;width:min(90vw,91vh,760px);height:min(75vw,66vh,550px);display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:clamp(10px,2vh,20px)}
+.paper{width:100%;height:100%;position:absolute;inset:0;z-index:-1;fill:white;fill-opacity:.78;stroke-width:3}
+.hello{width:clamp(55px,10vh,92px);stroke-width:3.5}
+h2,p{margin:0}
+h2{font-size:clamp(24px,4.7vh,42px);letter-spacing:-.05em}
+p{font-size:clamp(14px,2vh,18px);font-weight:500;line-height:1.8}
+
+
+
+
+h2,p{text-shadow:0 0 4px white,0 0 6px white}
+@media(max-width:730px){
+ #reset{top:40px;right:6%;width:52px;height:46px}
+ #reset svg:not(.shell){width:21px}
+ .shell{stroke-width:2}
+ .down{width:56px}
+ article{width:91vw;height:min(105vw,64vh);min-height:315px;gap:10px}
+ h2{font-size:clamp(21px,6vw,30px)}
+ p{font-size:clamp(11px,3.1vw,16px)}
+ .hello{width:54px}
+}
+@media(max-height:530px){
+ #reset{top:28px;height:44px;width:50px}
+ .down{bottom:21px;width:46px}
+ article{height:66vh;min-height:238px;width:min(95vw,430px);gap:6px}
+ .hello{width:38px}
+ .up{height:34px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.next{background:black;color:white;width:auto;height:45px;border-radius:30px;padding:0 24px;font-size:15px;letter-spacing:.02em;gap:12px;margin-top:6px}
+.next span{font-size:22px;transition:translate .2s}
+.next:hover span{translate:0 3px}
+#links{position:relative;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:115px 0 110px}
+.directory{display:flex;align-items:center;justify-content:center;gap:clamp(30px,6vw,100px)}
+.sign{text-align:center;min-width:240px}
+.sign svg{width:185px;stroke-width:4;rotate:-5deg;filter:drop-shadow(0 0 5px white)}
+.sign h2{paint-order:stroke fill;-webkit-text-stroke:8px white}
+.list{position:relative;isolation:isolate;pointer-events:auto;width:clamp(425px,44vw,590px);padding:58px 62px}
+.list .paper{fill-opacity:.88}
+.list a{width:100%;height:clamp(74px,10.5vh,102px);gap:20px;justify-content:flex-start;font-size:22px;transition:transform .18s}
+.list a+a{border-top:1.5px dashed #000}
+.list a svg{width:32px;flex:none}
+.list a:after{margin-left:auto;flex:none}
+.list small{display:block;font-size:13px;font-weight:500;letter-spacing:0;margin-top:5px}
+.list a:hover{transform:translateX(5px)}
+#links .up{bottom:clamp(25px,5vh,54px)}
+@media(max-width:860px){
+ .directory{flex-direction:column;gap:10px}
+ .sign{display:flex;align-items:center;gap:16px;justify-content:center}
+ .sign svg{width:78px}
+ .sign h2{font-size:26px}
+ .list{width:min(90vw,490px);padding:40px 10vw;padding-inline:min(10vw,53px)}
+ .list a{font-size:18px;gap:12px;height:clamp(68px,10vh,85px)}
+ .list a svg{width:24px}
+ .list small{font-size:clamp(10px,2.85vw,13px)}
+ #links{padding:95px 0 110px}
+ .next{font-size:14px;height:39px;padding:0 19px}
+}
+@media(max-height:530px){
+ #about{min-height:440px}
+ #links{padding:95px 0 80px}
+ .next{height:33px;font-size:13px}
+}
+@media(max-width:360px){
+ .list a{gap:7px;font-size:16px}
+ .list a svg{width:20px}
+ .list small{letter-spacing:-.4px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .reveal{transition:opacity .46s,translate .56s cubic-bezier(.2,.8,.3,1)}
+ .waiting{opacity:0;translate:0 24px}
+}
+@media(min-width:620px) and (max-height:530px){
+ #links{padding:70px 0 50px}
+ .directory{flex-direction:row;gap:4vw}
+ .sign{display:block;min-width:0}
+ .sign svg{width:100px}
+ .sign h2{font-size:25px}
+ .list{width:min(56vw,475px);padding:24px 42px}
+ .list a{height:clamp(46px,13vh,64px);font-size:16px;gap:14px}
+ .list small{font-size:11px;margin-top:2px}
+ .list a svg{width:23px}
+ #links .up{height:26px;bottom:20px}
+ #about{min-height:370px}
+}
+.list a span{paint-order:stroke fill;-webkit-text-stroke:3px white}
+.list a svg,.sign svg{filter:drop-shadow(0 0 2px white) drop-shadow(0 0 3px white)}
+@media(max-width:360px){
+ #about p{max-width:80%;font-size:11px}
+}
+
