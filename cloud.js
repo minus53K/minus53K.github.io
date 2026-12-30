@@ -74,7 +74,7 @@ function resizeScene(){
   p.y=H/2+remap(dy,3.4*unit,(dy<0?h/2-top:bottom-h/2)-3.4*unit,
     (dy<0?H/2-topEdge:bottomEdge-H/2)-3.4*u);
  }
- for(const star of stars)move(star);
+ layoutStars();
  for(const c of new Set([...clouds,...marks])){
   move(c);
   if(c.transit&&!c.transit.emerging)move(c.transit);
@@ -120,12 +120,75 @@ function seed(){
   const speed=clearance/random(2.15,2.75),angle=Math.atan2(target.y-c.y,target.x-c.x);
   c.vx=Math.cos(angle)*speed;c.vy=Math.sin(angle)*speed;
  }
- if(stars.length)return;
- for(let i=0;i<55;i++){
-  const x=random(12,W-12),y=random(topEdge,bottomEdge);
-  if(Math.abs(x-W/2)<11.3*u&&Math.abs(y-H/2)<3.65*u)continue;
-  stars.push({x,y,r:i%4?random(1,2.1):random(4,9),angle:random(-.35,.35)});
+ if(!stars.length)layoutStars();
+}
+
+// Each section contributes the new strip exposed at each depth.
+// Normalized coordinates keep the same sky on return and resize.
+const layers=[
+ {speed:.3,count:35,min:.95,max:1.85},
+ {speed:.6,count:13,min:3.2,max:5.4},
+ {speed:.85,count:8,min:5.5,max:7.5}
+];
+function starShape(rand,jitter){
+ const p=new Path2D();
+ const r=()=>1+jitter*(rand()-.5);
+ const tips=[[0,-r()],[.8*r(),0],[0,r()],[-.8*r(),0]];
+ p.moveTo(...tips[0]);
+ tips.forEach(([x,y],i)=>{
+  const [a,b]=tips[(i+1)%4];
+  p.quadraticCurveTo((x+a)*.15*r(),(y+b)*.15*r(),a,b);
+ });
+ p.closePath();
+ return p;
+}
+function layoutStars(){
+ const sections=document.querySelectorAll('main>section');
+ const heights=Array.from(sections,el=>el.offsetHeight);
+ const sky=[];
+ layers.forEach(({speed,count,min,max},layer)=>{
+  let start=0;
+  heights.forEach((height,section)=>{
+   const span=section===0?H:speed*height;
+   let state=0x53c10d+layer*3793+section*7177;
+   function rand(){
+    state=(Math.imul(1664525,state)+1013904223)>>>0;
+    return state/4294967296;
+   }
+   const n=Math.ceil(count*(section?speed:1));
+   for(let i=0;i<n;i++){
+    const x=(.043+.914*rand())*W;
+    const y=start+span*(i+rand())/n;
+    const r=min+(max-min)*rand();
+    const angle=(rand()-.5)*.72,phase=rand()*tau,rate=.55+rand()*.55;
+    const paths=layer?Array.from({length:layer===2?4:1},()=>starShape(rand,layer===2?.17:.08)):null;
+    sky.push({x,y,r,angle,phase,rate,paths,speed,layer,section});
+   }
+   start+=span;
+  });
+ });
+ stars=sky;
+}
+function paintStars(offset,inkOpacity){
+ const motion=!reducedMotion.matches;
+ for(const s of stars){
+  const x=s.x,y=s.y-offset*s.speed;
+  if(y < -14 || y > H+14)continue;
+  // Give the letters breathing room until the title has scrolled away.
+  const border=Math.max(Math.abs(x-W/2)-10.9*u,Math.abs(y+offset-H/2)-3.3*u);
+  const alpha=1-inkOpacity*Math.max(0,Math.min(1,1-border/u));
+  if(alpha<=0)continue;
+  ctx.globalAlpha=alpha;
+  if(!s.layer){
+   ctx.beginPath();ctx.arc(x,y,s.r,0,tau);ctx.fill();continue;
+  }
+  const f=motion?Math.floor(time*5+s.phase)%s.paths.length:0;
+  const glint=motion?Math.pow(.5+.5*Math.sin(time*s.rate+s.phase),10):0;
+  const r=s.r*(1+.18*glint);
+  ctx.save();ctx.translate(x,y);ctx.rotate(s.angle);ctx.scale(r,r);
+  ctx.fill(s.paths[f]);ctx.restore();
  }
+ ctx.globalAlpha=1;
 }
 function expression(c,t){
  const face=time<c.hitUntil?c.reaction:c.face;
@@ -301,17 +364,10 @@ function showGuide(){
 function paint(){
  drawUI();
  ctx.clearRect(0,0,W,H);ctx.fillStyle='black';
- // Fade the stars and the scrolling ink, never the physical bodies.
+ // Only the scrolling title fades.
  const progress=Math.min(1,Math.max(0,scrollY/(H*.55)));
  const opacity=1-progress*progress*(3-2*progress);
- ctx.globalAlpha=opacity;
- for(const {x,y,r,angle} of stars){
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.beginPath();
-  if(r<3)ctx.arc(0,0,r,0,tau);
-  else{ctx.moveTo(0,-r);for(let j=0;j<4;j++){ctx.quadraticCurveTo(.1*r,-.12*r,r,0);ctx.rotate(Math.PI/2)}}
-  ctx.fill();ctx.restore();
- }
- ctx.globalAlpha=1;
+ paintStars(scrollY,opacity);
  // Finish all atlas updates before sampling it to avoid repeated bitmap copies.
  if(atlasCtx){
   for(let i=0;i<clouds.length;i++)prepareInk(clouds[i],false,i);
