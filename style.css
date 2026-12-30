@@ -118,3 +118,4 @@ h2,p{text-shadow:0 0 4px white,0 0 6px white}
  #about p{max-width:80%;font-size:11px}
 }
 
+@media(pointer:coarse){canvas{pointer-events:none}}

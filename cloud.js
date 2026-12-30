@@ -1,5 +1,6 @@
 'use strict';
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const mobile=matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>0;
 const reset=document.querySelector('#reset');
 const random=(a,b)=>a+Math.random()*(b-a), tau=Math.PI*2;
 let W,H,u,topEdge,bottomEdge,clouds=[],marks=[],stars=[],time=0,paused=false,press=null,returning=null;
@@ -36,7 +37,7 @@ function make(x,y,size,vx=0,vy=0){
 }
 function layout(){
  W=Math.max(1,innerWidth);H=Math.max(1,innerHeight);
- const d=Math.min(devicePixelRatio,2.5);
+ const d=Math.min(devicePixelRatio,mobile?1.5:2.5);
  canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);
  ctx.setTransform(d,0,0,d,0,0);ctx.lineJoin=ctx.lineCap='round';
  const blend=Math.max(0,Math.min(1,(W-500)/300));
@@ -152,9 +153,15 @@ function tileFor(c,thin,index){
  const tile=document.createElement('canvas'),scale=c.size/100;
  const d=Math.max(2,canvas.width/W);tile.density=d;tile.baseSize=c.size;
  tile.width=Math.ceil(c.size*1.25*d);tile.height=Math.ceil(c.size*1.12*d);
- const g=tile.getContext('2d'),p=(thin?c.frames.print:c.frames.body)[index];
+ const g=tile.getContext('2d');
  g.translate(tile.width/2,tile.height/2);g.rotate(c.tilt);g.scale(scale*d,scale*d);
  g.lineJoin=g.lineCap='round';
+ inkFrame(g,c,thin,index);
+ return c.tiles[key]=tile;
+}
+function inkFrame(g,c,thin,index){
+ const p=(thin?c.frames.print:c.frames.body)[index],scale=c.size/100;
+ g.fillStyle='black';
  if(thin){
   g.lineWidth=Math.max(.9/scale,3.1);
   g.setLineDash([Math.max(2.4/scale,10),Math.max(2.8/scale,9)]);
@@ -164,13 +171,45 @@ function tileFor(c,thin,index){
   g.save();g.translate(-2,3);g.fill(p);g.stroke(p);g.restore();
   g.fillStyle='white';g.fill(p);g.stroke(p);
  }
- return c.tiles[key]=tile;
+}
+// One mobile atlas holds the current ink frame for 160 bodies and 49 outlines.
+const atlas=mobile?document.createElement('canvas'):null;
+const cell=80;
+if(atlas){atlas.width=16*cell;atlas.height=14*cell}
+const atlasCtx=atlas&&atlas.getContext('2d');
+const slots=[];
+
+function prepareInk(c,thin,id){
+ const index=Math.floor(time*c.rate+c.phase)%4;
+ const key=thin?'markSlot':'bodySlot';
+ const slot=slots[id]||(slots[id]={id});
+ c[key]=slot;
+ const sx=slot.id%16*cell,sy=Math.floor(slot.id/16)*cell;
+ if(slot.path!==c.frames||slot.index!==index||slot.size!==c.size){
+  const g=atlasCtx;
+  g.save();g.clearRect(sx,sy,cell,cell);
+  g.translate(sx+cell/2,sy+cell/2);g.rotate(c.tilt);g.scale(.6,.6);
+  g.lineJoin=g.lineCap='round';
+  inkFrame(g,c,thin,index);
+  g.restore();
+  slot.path=c.frames;slot.index=index;slot.size=c.size;
+ }
+}
+function mobileInk(c,thin,x,y){
+ const {id}=thin?c.markSlot:c.bodySlot;
+ const sx=id%16*cell,sy=Math.floor(id/16)*cell;
+ const size=c.size*cell/60;
+ ctx.drawImage(atlas,sx,sy,cell,cell,x-size/2,y-size/2,size,size);
 }
 function drawCloud(c,thin){
  const {x,y}=thin?c.home:c,t=Math.floor(time*c.rate+c.phase),scale=c.size/100;
- const tile=tileFor(c,thin,t%4),ratio=c.size/tile.baseSize/tile.density;
- const w=tile.width*ratio,h=tile.height*ratio;
- ctx.drawImage(tile,x-w/2,y-h/2,w,h);
+ if(atlasCtx){
+  mobileInk(c,thin,x,y);
+ }else{
+  const tile=tileFor(c,thin,t%4),ratio=c.size/tile.baseSize/tile.density;
+  const w=tile.width*ratio,h=tile.height*ratio;
+  ctx.drawImage(tile,x-w/2,y-h/2,w,h);
+ }
  if(thin)return;
  if(c.face||time<c.hitUntil){
   ctx.save();ctx.translate(x,y);ctx.rotate(c.tilt);ctx.scale(scale,scale);
@@ -273,6 +312,11 @@ function paint(){
   ctx.fill();ctx.restore();
  }
  ctx.globalAlpha=1;
+ // Finish all atlas updates before sampling it to avoid repeated bitmap copies.
+ if(atlasCtx){
+  for(let i=0;i<clouds.length;i++)prepareInk(clouds[i],false,i);
+  if(opacity>0)for(let i=0;i<marks.length;i++)prepareInk(marks[i],true,160+i);
+ }
  // Scroll the ink underneath the bodies without changing their physics or reset targets.
  ctx.save();
  ctx.globalAlpha=opacity;
@@ -347,13 +391,17 @@ function step(dt){
  }
 }
 function charge(){return Math.min(1,(performance.now()-press.start)/(chargeSeconds*1000))}
-canvas.onpointerdown=e=>{
+window.onpointerdown=e=>{
+ if(e.target!==canvas&&e.target!==document.body&&e.target!==document.documentElement)return;
  if(e.button||press||returning)return;
- canvas.setPointerCapture(e.pointerId);
+
  press={x:e.clientX,y:e.clientY,id:e.pointerId,start:performance.now()};
 };
-canvas.onpointercancel=()=>{press=null};
-canvas.onpointerup=e=>{
+window.addEventListener('pointermove',e=>{
+ if(press&&e.pointerType==='touch'&&e.pointerId===press.id&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12)press=null;
+},{passive:true});
+window.onpointercancel=()=>{press=null};
+window.onpointerup=e=>{
  if(!press||press.id!==e.pointerId)return;
  const {x,y}=press,q=charge();
  press=null;
